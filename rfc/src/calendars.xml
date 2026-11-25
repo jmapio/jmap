@@ -392,9 +392,9 @@ calendar.</li>
 <li>scheduleUpdated</li>
 </ul>
 
-<t>If the event has its "mayInviteSelf" property set to true (see <xref target="mayinviteself" />), then the user may also add a new Participant to the event with a calendarAddress property that is the same as the calendarAddress property of one of the user's ParticipantIdentity objects in the account. The "roles" property of the participant <bcp14>MUST</bcp14> be omitted.</t>
+<t>If the event has its "mayInviteSelf" property set to true (see <xref target="mayinviteself" />), then the user may also add a new Participant to the event with a calendarAddress property that is the same as the calendarAddress property of one of the user's ParticipantIdentity objects in the account. The "isOwner" property of the participant <bcp14>MUST</bcp14> be omitted or false.</t>
 
-<t>If the event has its "mayInviteOthers" property set to true (see <xref target="mayinviteothers" />) and there is an existing Participant in the event corresponding to one of the user's ParticipantIdentity objects in the account, then the user may also add new participants. The "roles" property of any new participant <bcp14>MUST</bcp14> be omitted.</t>
+<t>If the event has its "mayInviteOthers" property set to true (see <xref target="mayinviteothers" />) and there is an existing Participant in the event corresponding to one of the user's ParticipantIdentity objects in the account, then the user may also add new participants. The "isOwner" property of any new participant <bcp14>MUST</bcp14> be omitted or false.</t>
 
 <t>The user may also do all of the above on a per-occurrence basis for recurring events (updating the "recurrenceOverrides" property of the event to do so).</t></dd>
 <dt><strong>mayShare</strong>: <tt>Boolean</tt></dt>
@@ -405,11 +405,11 @@ calendar.</li>
 <t>The user is an <strong>owner</strong> for an event if the CalendarEvent object has a "participants" property, and one of the Participant objects both:</t>
 
 <ol type="a">
-<li>Has the "owner" role.</li>
+<li>Has an "isOwner" property with a value of true.</li>
 <li>Corresponds to one of the user's ParticipantIdentity objects in the account (as per <xref target="participant-identities" />).</li>
 </ol>
 
-<t>An event has no owner if its "participants" property is null or omitted, or if none of the Participant objects have the "owner" role.</t>
+<t>An event has no owner if its "participants" property is null or omitted, or if none of the Participant objects have an "isOwner" property with a value of true.</t>
 
 <section anchor="calendar-get"><name>Calendar/get</name>
 <t>This is a standard "/get" method as described in <xref target="RFC8620" section="5.1" />. The "ids" argument may be null to fetch all at once.</t>
@@ -608,7 +608,7 @@ delivered out of order (if the "scheduleSequence" is the same).</t>
 <dt><strong>recurrenceOverridesAfter</strong>: <tt>UTCDateTime|null</tt></dt>
 <dd>If given, only recurrence overrides with a recurrence id on or after this date (when translated into UTC) will be returned.</dd>
 <dt><strong>reduceParticipants</strong>: <tt>Boolean</tt> (default: false)</dt>
-<dd>If true, only participants with the "owner" role or corresponding to the user's participant identities will be returned in the "participants" property of the base event and any recurrence overrides. If false, all participants will be returned.</dd>
+<dd>If true, only participants with "isOwner" set to true or corresponding to the user's participant identities will be returned in the "participants" property of the base event and any recurrence overrides. If false, all participants will be returned.</dd>
 <dt><strong>timeZone</strong>: <tt>TimeZoneId</tt> (default: "Etc/UTC")</dt>
 <dd>The time zone to use for floating events (events with a null "timeZone" property) when calculating their "utcStart"/"utcEnd" properties, and when translating their recurrence ids into UTC for the "recurrenceOverridesBefore"/"recurrenceOverridesAfter" arguments. This argument has no effect unless at least one of those properties is requested or at least one of those arguments is given.</dd>
 </dl>
@@ -617,7 +617,7 @@ delivered out of order (if the "scheduleSequence" is the same).</t>
 <t>An event with the same uid/recurrenceId may appear in different accounts. Clients may coalesce the view of such events, but must be aware that the data may be different in the different accounts due to per-user properties, difference in permissions, etc.</t>
 <t>The "hideAttendees" property of a JSCalendar Event object allows the event owner(s) to hide the full set of participants from other users who can see the event. If this is true, and the user does not have permission to modify the event (as determined by the "mayWriteAll" and "mayWriteOwn" rights; see <xref target="calendars" />), the server <bcp14>MUST</bcp14> filter the event before returning it, as follows:</t>
 <ul spacing="compact">
-<li>The "participants" property <bcp14>MUST</bcp14> only include participants with the "owner" role or corresponding to one of the user's ParticipantIdentity objects in the account.</li>
+<li>The "participants" property <bcp14>MUST</bcp14> only include participants with "isOwner" set to true or corresponding to one of the user's ParticipantIdentity objects in the account.</li>
 <li>Each PatchObject in the "recurrenceOverrides" property <bcp14>MUST</bcp14> be filtered such that applying it to the filtered event gives the same "participants" property as applying the original PatchObject to the unfiltered event and then filtering the result. In particular, any patch to a participant that is not included after filtering is omitted.</li>
 </ul>
 <t>For a server-expanded instance of a recurring event, the server resolves the overrides for that instance and then filters the "participants" property of the result in the same way.</t>
@@ -691,7 +691,7 @@ value is less than or equal to the current "sequence" value on the server;</li>
 <t>If "utcStart" is set, this is translated into a "start" property using the server's current time zone information. It <bcp14>MUST NOT</bcp14> be set in addition to a "start" property and it cannot be set inside "recurrenceOverrides"; this <bcp14>MUST</bcp14> be rejected with an <tt>invalidProperties</tt> SetError.</t>
 <t>Similarly, the "utcEnd" property is translated into a "duration" property if set. It <bcp14>MUST NOT</bcp14> be set in addition to a "duration" property and it cannot be set inside "recurrenceOverrides"; this <bcp14>MUST</bcp14> be rejected with an <tt>invalidProperties</tt> SetError.</t>
 <t>The server does not automatically reset the "participationStatus" or "expectReply" properties of a Participant when changing other event details. Clients should either be intelligent about whether the change invalidates previous RSVPs, or ask the user whether to reset them.</t>
-<t>The server <bcp14>MAY</bcp14> enforce that all events have an owner, for example in team calendars. If the user tries to create an event without participants in such a calendar, the server <bcp14>MUST</bcp14> automatically add a participant with the "owner" role corresponding to one of the user's ParticipantIdentities (see <xref target="participant-identities" />).</t>
+<t>The server <bcp14>MAY</bcp14> enforce that all events have an owner, for example in team calendars. If the user tries to create an event without participants in such a calendar, the server <bcp14>MUST</bcp14> automatically add a participant with "isOwner" set to true corresponding to one of the user's ParticipantIdentities (see <xref target="participant-identities" />).</t>
 <t>When creating an event with participants, or adding participants to an event that previously did not have participants, the server <bcp14>MUST</bcp14> set the "organizerCalendarAddress" property of the event if not present. Clients <bcp14>SHOULD NOT</bcp14> set the "organizerCalendarAddress" property for events when the user adds participants, as the server is better placed to choose the best address (for example, it might choose to use a different address per event).</t>
 <t>If a user who only has access to the filtered representation of an event because of its "hideAttendees" property (see <xref target="calendarevent-get" />) adds a participant (as permitted by the "mayInviteSelf" or "mayInviteOthers" property of the event; see the "mayRSVP" right in <xref target="calendars" />), the server <bcp14>MUST</bcp14> process the addition as follows, so as not to reveal anything about participants not included in that representation:</t>
 <ul spacing="compact">
@@ -739,10 +739,8 @@ value is less than or equal to the current "sequence" value on the server;</li>
       "email": "zoe@foobar.example.com",
       "calendarAddress": "mailto:zoe@foobar.example.com",
       "participationStatus": "accepted",
-      "roles": {
-        "owner": true,
-        "chair": true
-      }
+      "isOwner": true,
+      "role": "chair"
     }
   },
   "recurrenceOverrides": {
@@ -934,7 +932,7 @@ the occurrence on 2025-03-05, which starts an hour later than normal. Now, if Zo
 <dt><strong>location</strong>: <tt>String</tt></dt>
 <dd>Looks for the text in the "locations" property of the event (matching the name of a location), or the overridden "locations" property of a recurrence.</dd>
 <dt><strong>owner</strong>: <tt>String</tt></dt>
-<dd>Looks for the text in the name or email fields of a participant in the "participants" property of the event, or the overridden "participants" property of a recurrence, where the participant has a role of "owner".</dd>
+<dd>Looks for the text in the name or email fields of a participant in the "participants" property of the event, or the overridden "participants" property of a recurrence, where the participant has "isOwner" set to true.</dd>
 <dt><strong>participant</strong>: <tt>String</tt></dt>
 <dd>Looks for the text in the name or email fields of a participant in the "participants" property of the event, or the overridden "participants" property of a recurrence.</dd>
 <dt><strong>uid</strong>: <tt>String</tt></dt>
@@ -1314,9 +1312,7 @@ data after the update.</dd>
           "name": "Jane Doe",
           "calendarAddress": "mailto:jane@example.com",
           "kind": "individual",
-          "roles": {
-            "owner": true
-          },
+          "isOwner": true,
           "participationStatus": "accepted"
         },
         "2": {
