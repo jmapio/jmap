@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<rfc version="3" ipr="trust200902" docName="draft-ietf-jmap-emailpush-05" submissionType="IETF" category="std" xml:lang="en" xmlns:xi="http://www.w3.org/2001/XInclude" indexInclude="true" consensus="true">
+<rfc version="3" ipr="trust200902" docName="draft-ietf-jmap-emailpush-06" submissionType="IETF" category="std" xml:lang="en" xmlns:xi="http://www.w3.org/2001/XInclude" indexInclude="true" consensus="true">
 
 <front>
-<title abbrev="JMAP Email Delivery Push">JSON Meta Application Protocol (JMAP) Email Delivery Push Notifications</title><seriesInfo value="draft-ietf-jmap-emailpush-05" stream="IETF" status="standard" name="Internet-Draft"></seriesInfo>
-<author role="editor" initials="N.M." surname="Jenkins" fullname="Neil Jenkins">
+<title abbrev="JMAP Email Delivery Push">JSON Meta Application Protocol (JMAP) Email Delivery Push Notifications</title><seriesInfo value="draft-ietf-jmap-emailpush-06" stream="IETF" status="standard" name="Internet-Draft"></seriesInfo>
+<author initials="N.M." surname="Jenkins" fullname="Neil Jenkins">
     <organization>Fastmail</organization>
     <address>
         <postal>
@@ -16,7 +16,7 @@
         <uri>https://www.fastmail.com</uri>
     </address>
 </author>
-<date year="2026" month="November" day="15"></date>
+<date year="2026" month="December" day="8"></date>
 <area>Applications</area>
 <workgroup>JMAP</workgroup>
 <keyword>JMAP</keyword>
@@ -43,7 +43,7 @@
 <li>The client needs to make at least one HTTP request, and sometimes more, to resynchronise its datastore before it can show a visible notification to the user. This can sometimes fail when there is poor connectivity. In such circumstances, the client is only able to tell the user a new message has arrived, not any of the details such as who sent it, or the subject.</li>
 </ol>
 
-<t>To address these issues, this document defines a way to receive a new EmailPush object via the JMAP push subscription. Clients can request a filter be applied to precisely restrict which messages they are notified about. Clients may request certain properties of the emails be included in the EmailPush object, so it has sufficient information to show the user notifications without having to make any further requests to the server.</t>
+<t>To address these issues, this document defines a way to receive a new EmailPush object via the JMAP push subscription. Clients can request a filter be applied to precisely restrict which messages they are notified about. Clients may request certain properties of the emails be included in the EmailPush object, so they have sufficient information to show the user notifications without having to make any further requests to the server.</t>
 
 <t>Many clients also display a badge on their app icon, showing for example the number of unread emails in the inbox. This count changes not only when new email is delivered, but also when the user reads, moves, or deletes email, perhaps on another device. Keeping the badge accurate would require the client to resynchronise every time the mailbox changes, which has the same problems as described above. This document therefore also defines a way to receive a new EmailCount object via the JMAP push subscription whenever one of the counts of a single mailbox changes. Only the counts defined for the Mailbox object in <xref target="RFC8621" section="2" /> are supported: these are generally kept up to date by the server anyway, whereas evaluating an arbitrary query every time the mailbox changes would be too expensive.</t>
 
@@ -180,7 +180,7 @@
 <dt><strong>properties</strong>: <tt>String[]</tt> (default: [])</dt>
 <dd><t>The list of properties to include in the "emails" value of the EmailPush object, in priority order. This is the same as the properties argument in "Email/get", as defined in <xref target="RFC8621" section="4.2" />, except that the "bodyValues" property, and any property defined in another JMAP extension that "Email/get" returns only when given additional arguments, are not supported. If empty, each Email object in the EmailPush is an empty object: the client is notified that new messages have arrived, but no further information about them is included. Unlike "Email/get", the "id" property is not included unless it is listed.</t>
 
-<t>If the <tt>urn:ietf:params:jmap:mail</tt> capability is supported, the server <bcp14>MUST</bcp14> support all the properties it supports for the "Email/get" method. Otherwise, it <bcp14>MUST</bcp14> support the following properties:</t>
+<t>If the <tt>urn:ietf:params:jmap:mail</tt> capability is supported, the server <bcp14>MUST</bcp14> support all the properties it supports for the "Email/get" method, except those excluded above. Otherwise, it <bcp14>MUST</bcp14> support the following properties:</t>
 
 <ul spacing="compact">
 <li>keywords</li>
